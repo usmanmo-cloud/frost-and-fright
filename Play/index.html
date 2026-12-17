@@ -185,9 +185,21 @@ function setPaused(on) { if (game) game.SendMessage("GameManager", "WebPause", o
 function openControls() { releaseAll(); setPaused(true); document.body.classList.remove("playing"); controls.showModal(); }
 controls.addEventListener("close", () => { setPaused(false); document.body.classList.add("playing"); canvas.focus({ preventScroll: true }); });
 document.getElementById("show-controls").addEventListener("click", openControls);
-const fsBtn = document.getElementById("fullscreen");
+// Full screen = the whole page, not only the game canvas (Unity's SetFullscreen), so the
+// on-screen buttons stay visible and keep working. Phones are also turned to landscape.
+const fsBtn = document.getElementById("fullscreen"), root = document.documentElement;
 if (!document.fullscreenEnabled && !document.webkitFullscreenEnabled) fsBtn.hidden = true;   // e.g. iPhone
-fsBtn.addEventListener("click", () => { if (game) game.SetFullscreen(1); });
+const inFullscreen = () => document.fullscreenElement || document.webkitFullscreenElement;
+fsBtn.addEventListener("click", async () => {
+  try {
+    if (inFullscreen()) { await (document.exitFullscreen ? document.exitFullscreen() : document.webkitExitFullscreen()); return; }
+    await (root.requestFullscreen ? root.requestFullscreen({ navigationUI: "hide" }) : root.webkitRequestFullscreen());
+    if (document.body.classList.contains("touch") && screen.orientation && screen.orientation.lock)
+      screen.orientation.lock("landscape").catch(() => {});
+  } catch (e) { console.warn("full screen not available:", e); }
+  canvas.focus({ preventScroll: true });
+});
+document.addEventListener("fullscreenchange", () => { fsBtn.title = inFullscreen() ? "Exit full screen" : "Full screen"; });
 canvas.addEventListener("contextmenu", e => e.preventDefault());
 
 createUnityInstance(canvas, {
@@ -197,7 +209,7 @@ createUnityInstance(canvas, {
   streamingAssetsUrl: "StreamingAssets",
   companyName: "BGU XR course",
   productName: "Frost & Fright",
-  productVersion: "1.1",
+  productVersion: "1.2",
   devicePixelRatio: Math.min(window.devicePixelRatio || 1, touchFirst ? 1.25 : 1.5),   // phones: fewer pixels, smoother
   showBanner: (msg, type) => { if (type === "error") status.textContent = msg; else console.warn(msg); }
 }, p => {
