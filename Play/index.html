@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#10151d">
+<title>Frost &amp; Fright</title>
+<meta name="description" content="Drive through a snowy village and a haunted graveyard. Grab the gold, dodge the bombs, find the way out.">
+<meta property="og:title" content="Frost &amp; Fright">
+<meta property="og:description" content="Drive through a snowy village and a haunted graveyard. Grab the gold, dodge the bombs, find the way out.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="../poster.jpg">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>&#10052;</text></svg>">
+<style>
+:root{--night:#10151d;--panel:#17202b;--line:#31445a;--frost:#d8eeff;--ice:#8fcaff;--ember:#ff8f52;--text:#e9f1f8;--dim:#a6b5c4}
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--night);color:var(--text);font:16px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+canvas{display:block;width:100%;height:100%;outline:0}
+.title{margin:0;font-size:clamp(36px,6vw,64px);font-weight:800;letter-spacing:.01em;line-height:1}
+.title .frost{color:var(--frost)}.title .amp{color:var(--dim);font-weight:400}.title .fright{color:var(--ember)}
+.tag{margin:0;color:var(--dim);max-width:30em}
+#loading{position:fixed;inset:0;z-index:3;display:grid;place-content:center;justify-items:center;gap:18px;padding:24px;text-align:center;
+  background:linear-gradient(rgba(16,21,29,.70),rgba(16,21,29,.94)),url(../poster.jpg) center/cover}
+#loading[hidden]{display:none}
+.bar{width:min(320px,70vw);height:8px;border-radius:8px;background:#ffffff1c;overflow:hidden}
+.bar i{display:block;width:0;height:100%;border-radius:8px;background:linear-gradient(90deg,var(--ice),var(--ember));transition:width .25s}
+#status{min-height:1.45em;margin:0;font-size:14px;color:var(--dim);max-width:30em}
+#tools{position:fixed;z-index:2;top:12px;left:50%;transform:translateX(-50%);display:flex;gap:8px}
+#tools[hidden]{display:none}
+#tools button{width:40px;height:40px;padding:0;border:1px solid #ffffff2e;border-radius:50%;background:#10151dd0;color:var(--text);font:600 17px system-ui,sans-serif;cursor:pointer}
+#tools button:hover,#tools button:focus-visible{border-color:var(--ice);outline:0}
+dialog{width:min(440px,calc(100% - 32px));max-height:calc(100% - 32px);padding:26px;border:1px solid var(--line);border-radius:18px;background:var(--panel);color:var(--text);box-shadow:0 18px 60px #000a}
+dialog::backdrop{background:#070a0fb8}
+dialog .title{font-size:36px;margin-bottom:8px}
+dialog .tag{margin-bottom:18px;font-size:15px}
+.keys{display:grid;grid-template-columns:auto 1fr;gap:9px 16px;align-items:center;margin:0 0 16px}
+.keys dt{white-space:nowrap}.keys dd{margin:0;color:var(--dim)}
+kbd{display:inline-grid;place-items:center;min-width:28px;height:28px;padding:0 6px;margin-right:3px;border:1px solid #ffffff38;border-bottom-width:3px;border-radius:6px;background:#0e141b;color:var(--frost);font:600 13px ui-monospace,Consolas,monospace}
+.rules{display:flex;flex-wrap:wrap;gap:6px 16px;margin:0 0 18px;padding:10px 14px;border-radius:10px;background:#0e141b;font-size:14px;color:var(--dim)}
+.rules b{color:var(--text)}
+.phone{display:none;margin:0 0 16px;padding:10px 14px;border-radius:10px;background:#ff8f5224;color:#ffd5bd;font-size:14px}
+@media (pointer:coarse){.phone{display:block}}
+#play{width:100%;height:48px;border:0;border-radius:12px;background:var(--ember);color:#22130a;font:700 17px system-ui,sans-serif;cursor:pointer}
+#play:hover{filter:brightness(1.07)}#play:focus-visible{outline:2px solid var(--frost);outline-offset:3px}
+.credits{margin:16px 0 0;font-size:12.5px;color:#8798a9;text-align:center}
+.credits a{color:var(--dim)}
+</style>
+</head>
+<body>
+<canvas id="unity-canvas" tabindex="-1"></canvas>
+
+<div id="loading" role="status">
+  <h1 class="title"><span class="frost">Frost</span> <span class="amp">&amp;</span> <span class="fright">Fright</span></h1>
+  <p class="tag">A maze drive from a snowy village to a haunted graveyard.</p>
+  <div class="bar"><i id="bar"></i></div>
+  <p id="status">Loading the game&hellip;</p>
+</div>
+
+<div id="tools" hidden>
+  <button id="show-controls" type="button" title="Controls" aria-label="Show controls">?</button>
+  <button id="fullscreen" type="button" title="Full screen" aria-label="Full screen">&#x26F6;</button>
+</div>
+
+<dialog id="controls" aria-labelledby="controls-title">
+  <h2 id="controls-title" class="title"><span class="frost">Frost</span> <span class="amp">&amp;</span> <span class="fright">Fright</span></h2>
+  <p class="tag">Drive from the Winter Village, cross the lava rift at a stone gate and find the exit of the graveyard.</p>
+  <p class="phone">This game needs a keyboard. Open the link on a computer.</p>
+  <dl class="keys">
+    <dt><kbd>&uarr;</kbd><kbd>W</kbd></dt><dd>Drive forward</dd>
+    <dt><kbd>&larr;</kbd><kbd>&rarr;</kbd> <kbd>A</kbd><kbd>D</kbd></dt><dd>Turn</dd>
+    <dt><kbd>&darr;</kbd><kbd>S</kbd></dt><dd>Reverse</dd>
+    <dt><kbd>C</kbd></dt><dd>Change camera</dd>
+    <dt><kbd>R</kbd></dt><dd>Restart</dd>
+  </dl>
+  <p class="rules"><span><b>Gold</b> +1</span><span><b>Bomb</b> &minus;1</span><span><b>3 bombs</b> and you lose</span></p>
+  <form method="dialog"><button id="play" autofocus>Play</button></form>
+  <p class="credits">XR course project, Ben-Gurion University &middot; 3D models by <a href="https://kenney.nl" target="_blank" rel="noopener">Kenney</a> (CC0)</p>
+</dialog>
+
+<script src="Build/0c2dfe8b25f3e389c67effed96c3fea1.loader.js"></script>
+<script>
+const canvas = document.getElementById("unity-canvas");
+const loading = document.getElementById("loading"), bar = document.getElementById("bar"), status = document.getElementById("status");
+const tools = document.getElementById("tools"), controls = document.getElementById("controls");
+let game = null;
+
+// The game waits, paused, until Play is pressed; reopening the card pauses it again.
+function setPaused(on) { if (game) game.SendMessage("GameManager", "WebPause", on ? "1" : "0"); }
+function openControls() { setPaused(true); controls.showModal(); }
+controls.addEventListener("close", () => { setPaused(false); canvas.focus({ preventScroll: true }); });
+document.getElementById("show-controls").addEventListener("click", openControls);
+document.getElementById("fullscreen").addEventListener("click", () => { if (game) game.SetFullscreen(1); });
+canvas.addEventListener("contextmenu", e => e.preventDefault());
+
+createUnityInstance(canvas, {
+  dataUrl: "Build/040adafe67e4ddd7c4831efa8eefe8ad.data.unityweb",
+  frameworkUrl: "Build/58308fa860cb6f0bc04a83bc116124f4.framework.js.unityweb",
+  codeUrl: "Build/194c1894b5fed0a4de2cde0e59b88006.wasm.unityweb",
+  streamingAssetsUrl: "StreamingAssets",
+  companyName: "BGU XR course",
+  productName: "Frost & Fright",
+  productVersion: "1.0",
+  devicePixelRatio: Math.min(window.devicePixelRatio || 1, 1.5),
+  showBanner: (msg, type) => { if (type === "error") status.textContent = msg; else console.warn(msg); }
+}, p => {
+  bar.style.width = Math.round(p * 100) + "%";
+  if (p > 0.9) status.textContent = "Starting\u2026";
+}).then(instance => {
+  game = instance;
+  loading.hidden = true;
+  tools.hidden = false;
+  openControls();
+}).catch(err => {
+  console.error(err);
+  status.textContent = "The game could not start. Open this page in an up-to-date Chrome, Edge or Firefox on a computer, then reload.";
+});
+</script>
+</body>
+</html>
